@@ -1,0 +1,14 @@
+{
+  "name": "kisanvaani",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KisanVaani - AI-powered multilingual voice assistant for Indian farmers (Team Bhoomimitr)",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "test": "node scripts/test-all.mjs"
+  }
+}

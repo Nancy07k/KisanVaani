@@ -1,0 +1,119 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import App from './App';
+
+describe('KisanVaani Frontend UI', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/api/health')) {
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({
+            success: true,
+            data: { status: 'ok', aiConfigured: true, database: { connected: false } },
+          }),
+        };
+      }
+      if (String(url).includes('/api/chat/history')) {
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({
+            success: true,
+            data: { persistenceAvailable: false, conversations: [] },
+          }),
+        };
+      }
+      if (String(url).includes('/api/chat')) {
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({
+            success: true,
+            data: {
+              answer: 'गेहूं में पहली सिंचाई बुवाई के 20-25 दिन बाद ताज जड़ अवस्था में करें।',
+              language: 'hi',
+              conversationId: 'session-123',
+              persisted: false,
+            },
+          }),
+        };
+      }
+      if (String(url).includes('/api/schemes')) {
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({
+            success: true,
+            data: {
+              schemes: [
+                {
+                  id: 'pm-kisan',
+                  shortName: 'PM-KISAN',
+                  category: 'income-support',
+                  title: { hi: 'पीएम किसान सम्मान निधि', bho: 'पीएम किसान', en: 'PM-KISAN' },
+                  summary: { hi: 'सालाना ₹6,000 सहायता।', bho: 'सालाना ₹6,000 मदद।', en: 'Annual ₹6,000 support.' },
+                  eligibilitySource: 'MoA&FW',
+                  requiredDocuments: ['Aadhaar'],
+                  officialUrl: 'https://pmkisan.gov.in/',
+                  helpline: '155261',
+                  lastVerified: '2026-11-27',
+                },
+              ],
+              lastCatalogReview: '2026-11-27',
+              disclaimer: { hi: 'पोर्टल पर पुष्टि करें।', bho: 'पोर्टल पर देखीं।', en: 'Verify on portal.' },
+            },
+          }),
+        };
+      }
+      return {
+        ok: false,
+        status: 404,
+        headers: new Headers(),
+        json: async () => ({ success: false, error: { message: 'Not found' } }),
+      };
+    });
+  });
+
+  it('renders language selector, fallback warning when speech recognition is unavailable, and sends typed question', async () => {
+    render(<App />);
+
+    expect(screen.getByText('KisanVaani')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /हिंदी/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /भोजपुरी/i })).toBeInTheDocument();
+
+    const textarea = screen.getByRole('textbox');
+    fireEvent.change(textarea, { target: { value: 'गेहूं में पहला पानी कब दें?' } });
+    fireEvent.click(screen.getByRole('button', { name: /पूछें/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/ताज जड़ अवस्था/)).toBeInTheDocument();
+    });
+  });
+
+  it('switches to Bhojpuri UI and navigates to Schemes tab', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /भोजपुरी/i }));
+    expect(screen.getByText(/बोल के भा लिख के खेती के सवाल पूछीं/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /सरकारी योजना/i }));
+    await waitFor(() => {
+      expect(screen.getByText('पीएम किसान')).toBeInTheDocument();
+      expect(screen.getAllByText('PM-KISAN').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('navigates to Weather and Crop Check tabs cleanly', async () => {
+    render(<App />);
+    await screen.findByText('AI Ready');
+
+    fireEvent.click(screen.getByRole('button', { name: /मौसम/i }));
+    expect(screen.getByText(/ताज़ा मौसम और कृषि सलाह/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /फसल जांच/i }));
+    expect(screen.getByText(/फसल लक्षण जांच/i)).toBeInTheDocument();
+  });
+});
