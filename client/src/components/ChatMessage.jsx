@@ -38,7 +38,7 @@ export default function ChatMessage({
       >
         <div className="mb-1 flex items-center justify-between gap-4 text-[11px] opacity-80">
           <span className="font-semibold">
-            {isUser ? 'आप (Farmer)' : 'KisanVaani AI'}
+            {isUser ? (language === 'bho' ? 'रउआ (Farmer)' : 'आप (Farmer)') : 'KisanVaani AI'}
           </span>
           {formattedTime && <span>{formattedTime}</span>}
         </div>
@@ -50,7 +50,7 @@ export default function ChatMessage({
         {!isUser && (
           <div className="mt-3 border-t border-emerald-100 pt-2.5">
             <VoiceControls
-              isSupported={speechSynthesisState.supported}
+              isSupported={speechSynthesisState.available}
               isSpeaking={isSpeaking}
               hasSpokenOnce={hasSpokenOnce}
               language={language}

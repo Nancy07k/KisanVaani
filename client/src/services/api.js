@@ -107,7 +107,8 @@ export function fetchChatHistory() {
 }
 
 export function deleteChatHistory(id) {
-  return requestJson(`/api/chat/history/${encodeURIComponent(id)}`, {
+  const sessionId = encodeURIComponent(getSessionId());
+  return requestJson(`/api/chat/history/${encodeURIComponent(id)}?sessionId=${sessionId}`, {
     method: 'DELETE',
     timeoutMs: 10000,
   });

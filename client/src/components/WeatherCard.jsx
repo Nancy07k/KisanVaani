@@ -14,6 +14,18 @@ import { fetchWeather } from '../services/api';
 
 const QUICK_LOCATIONS = ['Varanasi', 'Patna', 'Gorakhpur', 'Lucknow', 'Ludhiana', 'Indore'];
 
+function formatObservedTime(isoLike) {
+  if (!isoLike) return '';
+  const parsed = new Date(isoLike);
+  if (Number.isNaN(parsed.getTime())) return isoLike;
+  return parsed.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function WeatherCard({ language = 'hi', weatherData, onWeatherLoaded }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(weatherData ? 'data' : 'idle'); // idle | loading | data | location_error | api_error
@@ -158,7 +170,7 @@ export default function WeatherCard({ language = 'hi', weatherData, onWeatherLoa
         </div>
       )}
 
-      {weatherData && status !== 'loading' && (
+      {weatherData && status !== 'loading' && status !== 'api_error' && status !== 'location_error' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-700 to-emerald-800 p-5 text-white shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -172,14 +184,16 @@ export default function WeatherCard({ language = 'hi', weatherData, onWeatherLoa
                     {weatherData.current.temperatureC}°C
                   </span>
                   <span className="text-base font-medium text-emerald-100">
-                    {weatherData.current.condition?.hi} ({weatherData.current.condition?.en})
+                    {(isBho ? weatherData.current.condition?.bho : weatherData.current.condition?.hi) ||
+                      weatherData.current.condition?.hi}{' '}
+                    ({weatherData.current.condition?.en})
                   </span>
                 </div>
               </div>
 
               <div className="text-right text-xs text-emerald-100">
                 <p className="font-semibold">Provider: {weatherData.provider}</p>
-                <p>Observed: {weatherData.current.observedAt}</p>
+                <p>Observed: {formatObservedTime(weatherData.current.observedAt)}</p>
                 <p>Timezone: {weatherData.timezone}</p>
               </div>
             </div>
@@ -188,28 +202,28 @@ export default function WeatherCard({ language = 'hi', weatherData, onWeatherLoa
               <div className="rounded-xl bg-white/15 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-emerald-100">
                   <Thermometer className="h-3.5 w-3.5" />
-                  <span>महसूस तापमान</span>
+                  <span>{isBho ? 'महसूस गरमी' : 'महसूस तापमान'}</span>
                 </div>
                 <p className="mt-1 text-lg font-bold">{weatherData.current.apparentTemperatureC}°C</p>
               </div>
               <div className="rounded-xl bg-white/15 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-emerald-100">
                   <Droplets className="h-3.5 w-3.5" />
-                  <span>नमी (Humidity)</span>
+                  <span>{isBho ? 'नमी (Humidity)' : 'नमी (Humidity)'}</span>
                 </div>
                 <p className="mt-1 text-lg font-bold">{weatherData.current.humidity}%</p>
               </div>
               <div className="rounded-xl bg-white/15 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-emerald-100">
                   <Wind className="h-3.5 w-3.5" />
-                  <span>हवा (Wind)</span>
+                  <span>{isBho ? 'हवा (Wind)' : 'हवा (Wind)'}</span>
                 </div>
                 <p className="mt-1 text-lg font-bold">{weatherData.current.windSpeedKmh} km/h</p>
               </div>
               <div className="rounded-xl bg-white/15 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-emerald-100">
                   <CloudRain className="h-3.5 w-3.5" />
-                  <span>वर्षा (Rain)</span>
+                  <span>{isBho ? 'बरसात (Rain)' : 'वर्षा (Rain)'}</span>
                 </div>
                 <p className="mt-1 text-lg font-bold">{weatherData.current.precipitationMm} mm</p>
               </div>
@@ -242,13 +256,17 @@ export default function WeatherCard({ language = 'hi', weatherData, onWeatherLoa
                   >
                     <p className="text-xs font-semibold text-emerald-800">{day.date}</p>
                     <p className="mt-1 text-sm font-bold text-slate-900">
-                      {day.condition?.hi}
+                      {(isBho ? day.condition?.bho : day.condition?.hi) || day.condition?.hi}
                     </p>
                     <p className="mt-1 text-xs text-slate-600">
-                      अधिकतम {day.tempMaxC}°C / न्यूनतम {day.tempMinC}°C
+                      {isBho
+                        ? `ज्यादा ${day.tempMaxC}°C / कम ${day.tempMinC}°C`
+                        : `अधिकतम ${day.tempMaxC}°C / न्यूनतम ${day.tempMinC}°C`}
                     </p>
                     <p className="mt-1 text-xs text-emerald-800 font-medium">
-                      बारिश संभावना: {day.precipitationProbabilityMax ?? 0}% ({day.precipitationSumMm ?? 0} mm)
+                      {isBho
+                        ? `बरसात आसार: ${day.precipitationProbabilityMax ?? 0}% (${day.precipitationSumMm ?? 0} mm)`
+                        : `बारिश संभावना: ${day.precipitationProbabilityMax ?? 0}% (${day.precipitationSumMm ?? 0} mm)`}
                     </p>
                   </div>
                 ))}

@@ -64,14 +64,38 @@ function formatBoundedHistory(history = []) {
     return [];
   }
 
-  return history
+  const normalized = history
     .slice(-MAX_HISTORY_ITEMS)
     .filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
     .map((item) => ({
       role: item.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: item.content.trim().slice(0, MAX_HISTORY_ITEM_LENGTH) }],
+      text: item.content.trim().slice(0, MAX_HISTORY_ITEM_LENGTH),
     }))
-    .filter((item) => item.parts[0].text.length > 0);
+    .filter((item) => item.text.length > 0);
+
+  // Ensure history starts with a user turn and strictly alternates user/model for Gemini
+  const alternating = [];
+  for (const item of normalized) {
+    if (alternating.length === 0 && item.role === 'model') {
+      continue;
+    }
+    const prev = alternating[alternating.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n${item.text}`.slice(0, MAX_HISTORY_ITEM_LENGTH);
+    } else {
+      alternating.push({
+        role: item.role,
+        parts: [{ text: item.text }],
+      });
+    }
+  }
+
+  // Ensure the final entry in history is 'model' so the upcoming 'user' prompt alternates cleanly
+  if (alternating.length > 0 && alternating[alternating.length - 1].role === 'user') {
+    alternating.pop();
+  }
+
+  return alternating;
 }
 
 function mapGeminiError(error) {
@@ -94,7 +118,7 @@ function mapGeminiError(error) {
     return new AppError(
       502,
       'AI_MODEL_NOT_FOUND',
-      'Configured Gemini model is unavailable. Update GEMINI_MODEL in server/.env to gemini-3.8-flash.'
+      'Configured Gemini model is unavailable. Update GEMINI_MODEL in server/.env to gemini-3.1-flash-lite.'
     );
   }
 
@@ -133,8 +157,8 @@ function isRetryableModelError(error) {
 
 async function generateWithFallback(ai, primaryModel, buildParams, timeoutMs) {
   const candidates = Array.from(new Set([primaryModel, ...FALLBACK_MODELS]));
-  const perAttemptTimeoutMs = candidates.length > 1 ? Math.min(8000, timeoutMs) : timeoutMs;
-  const deadline = Date.now() + timeoutMs + 5000;
+  const perAttemptTimeoutMs = candidates.length > 1 ? Math.min(7000, timeoutMs) : timeoutMs;
+  const deadline = Date.now() + timeoutMs;
   let lastError = null;
 
   for (const candidateModel of candidates) {

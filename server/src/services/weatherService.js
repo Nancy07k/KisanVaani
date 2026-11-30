@@ -1,29 +1,38 @@
 import { AppError } from '../middleware/errorMiddleware.js';
 
 const WMO_WEATHER_MAP = {
-  0: { en: 'Clear sky', hi: 'साफ आसमान' },
-  1: { en: 'Mainly clear', hi: 'मुख्य रूप से साफ' },
-  2: { en: 'Partly cloudy', hi: 'आंशिक बादल' },
-  3: { en: 'Overcast', hi: 'घने बादल' },
-  45: { en: 'Fog', hi: 'कोहरा' },
-  48: { en: 'Depositing rime fog', hi: 'घना कोहरा' },
-  51: { en: 'Light drizzle', hi: 'हल्की बूंदाबांदी' },
-  53: { en: 'Moderate drizzle', hi: 'मध्यम बूंदाबांदी' },
-  55: { en: 'Dense drizzle', hi: 'तेज बूंदाबांदी' },
-  61: { en: 'Slight rain', hi: 'हल्की बारिश' },
-  63: { en: 'Moderate rain', hi: 'मध्यम बारिश' },
-  65: { en: 'Heavy rain', hi: 'तेज बारिश' },
-  71: { en: 'Slight snow', hi: 'हल्की बर्फबारी' },
-  80: { en: 'Slight rain showers', hi: 'हल्की बौछारें' },
-  81: { en: 'Moderate rain showers', hi: 'मध्यम बौछारें' },
-  82: { en: 'Violent rain showers', hi: 'तेज बौछारें' },
-  95: { en: 'Thunderstorm', hi: 'आंधी-तूफान व बिजली' },
-  96: { en: 'Thunderstorm with hail', hi: 'ओलावृष्टि के साथ तूफान' },
-  99: { en: 'Heavy thunderstorm with hail', hi: 'तेज ओलावृष्टि व तूफान' },
+  0: { en: 'Clear sky', hi: 'साफ आसमान', bho: 'साफ आसमान' },
+  1: { en: 'Mainly clear', hi: 'मुख्य रूप से साफ', bho: 'ज्यादातर साफ' },
+  2: { en: 'Partly cloudy', hi: 'आंशिक बादल', bho: 'हल्का बादल' },
+  3: { en: 'Overcast', hi: 'घने बादल', bho: 'घना बादल' },
+  45: { en: 'Fog', hi: 'कोहरा', bho: 'कुहासा' },
+  48: { en: 'Depositing rime fog', hi: 'घना कोहरा', bho: 'घना कुहासा' },
+  51: { en: 'Light drizzle', hi: 'हल्की बूंदाबांदी', bho: 'हल्का फुहार' },
+  53: { en: 'Moderate drizzle', hi: 'मध्यम बूंदाबांदी', bho: 'मध्यम फुहार' },
+  55: { en: 'Dense drizzle', hi: 'तेज बूंदाबांदी', bho: 'तेज फुहार' },
+  56: { en: 'Light freezing drizzle', hi: 'हल्की ठंडी बूंदाबांदी', bho: 'ठंडा हल्का फुहार' },
+  57: { en: 'Dense freezing drizzle', hi: 'तेज ठंडी बूंदाबांदी', bho: 'तेज ठंडा फुहार' },
+  61: { en: 'Slight rain', hi: 'हल्की बारिश', bho: 'हल्का बरसात' },
+  63: { en: 'Moderate rain', hi: 'मध्यम बारिश', bho: 'मध्यम बरसात' },
+  65: { en: 'Heavy rain', hi: 'तेज बारिश', bho: 'तेज बरसात' },
+  66: { en: 'Light freezing rain', hi: 'हल्की ठंडी बारिश', bho: 'हल्का ठंडा बरसात' },
+  67: { en: 'Heavy freezing rain', hi: 'तेज ठंडी बारिश', bho: 'तेज ठंडा बरसात' },
+  71: { en: 'Slight snow', hi: 'हल्की बर्फबारी', bho: 'हल्का बर्फबारी' },
+  73: { en: 'Moderate snow', hi: 'मध्यम बर्फबारी', bho: 'मध्यम बर्फबारी' },
+  75: { en: 'Heavy snow', hi: 'तेज बर्फबारी', bho: 'तेज बर्फबारी' },
+  77: { en: 'Snow grains', hi: 'बर्फ के कण', bho: 'बर्फ के दाना' },
+  80: { en: 'Slight rain showers', hi: 'हल्की बौछारें', bho: 'हल्का झींसी' },
+  81: { en: 'Moderate rain showers', hi: 'मध्यम बौछारें', bho: 'मध्यम झींसी' },
+  82: { en: 'Violent rain showers', hi: 'तेज बौछारें', bho: 'तेज झींसी' },
+  85: { en: 'Slight snow showers', hi: 'हल्की बर्फ बौछार', bho: 'हल्का बर्फ झींसी' },
+  86: { en: 'Heavy snow showers', hi: 'तेज बर्फ बौछार', bho: 'तेज बर्फ झींसी' },
+  95: { en: 'Thunderstorm', hi: 'आंधी-तूफान व बिजली', bho: 'आँधी-तूफान आ बिजली' },
+  96: { en: 'Thunderstorm with hail', hi: 'ओलावृष्टि के साथ तूफान', bho: 'पत्थर-ओला के साथे तूफान' },
+  99: { en: 'Heavy thunderstorm with hail', hi: 'तेज ओलावृष्टि व तूफान', bho: 'तेज ओला आ आँधी-तूफान' },
 };
 
 function describeWeatherCode(code) {
-  return WMO_WEATHER_MAP[code] || { en: 'Variable weather', hi: 'बदलता मौसम' };
+  return WMO_WEATHER_MAP[code] || { en: 'Variable weather', hi: 'बदलता मौसम', bho: 'बदलत मौसम' };
 }
 
 function buildFarmingAdvisory({ current, daily }) {

@@ -31,6 +31,8 @@ export default function ImageUpload({
   const [errorMsg, setErrorMsg] = useState('');
   const fileInputRef = useRef(null);
 
+  const [isDragging, setIsDragging] = useState(false);
+
   const isBho = language === 'bho';
 
   useEffect(() => {
@@ -43,6 +45,11 @@ export default function ImageUpload({
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setSelectedFile(null);
+      setPreviewUrl('');
+      setResult(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setStatus('error');
       setErrorMsg(
         isBho
@@ -53,6 +60,11 @@ export default function ImageUpload({
     }
 
     if (file.size > MAX_BYTES) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setSelectedFile(null);
+      setPreviewUrl('');
+      setResult(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setStatus('error');
       setErrorMsg(
         isBho
@@ -130,11 +142,25 @@ export default function ImageUpload({
         {!previewUrl ? (
           <label
             htmlFor="crop-image-input"
-            className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 px-4 py-10 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              handleFileChosen(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors ${
+              isDragging
+                ? 'border-emerald-600 bg-emerald-100/70'
+                : 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-500 hover:bg-emerald-50'
+            }`}
           >
             <UploadCloud className="h-10 w-10 text-emerald-700" aria-hidden="true" />
             <span className="mt-2 text-sm font-semibold text-emerald-950">
-              {isBho ? 'फसल के फोटो चुने खातिर इहाँ क्लिक करीं' : 'फसल की फोटो चुनने के लिए यहाँ क्लिक करें'}
+              {isBho ? 'फसल के फोटो चुने भा खींच के राखे खातिर इहाँ क्लिक करीं' : 'फसल की फोटो चुनने या ड्रॉप करने के लिए यहाँ क्लिक करें'}
             </span>
             <span className="mt-1 text-xs text-slate-500">
               JPG, PNG, WebP • Max 5 MB
@@ -239,10 +265,11 @@ export default function ImageUpload({
               <span>{isBho ? 'AI संभावित लक्षण रिपोर्ट' : 'AI संभावित लक्षण विश्लेषण'}</span>
             </div>
             <VoiceControls
-              isSupported={speechSynthesisState.supported}
+              isSupported={speechSynthesisState.available}
               isSpeaking={activeSpeakingId === cropResultId}
               hasSpokenOnce={spokenIds.has(cropResultId)}
               language={language}
+              statusNote={speechSynthesisState.voiceName ? null : speechSynthesisState.note}
               onPlay={() => onPlayText(cropResultId, result.analysis)}
               onStop={onStopSpeaking}
             />

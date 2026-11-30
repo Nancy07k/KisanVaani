@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
+import ImageUpload from './components/ImageUpload';
+import WeatherCard from './components/WeatherCard';
 
 describe('KisanVaani Frontend UI', () => {
   beforeEach(() => {
@@ -93,6 +95,47 @@ describe('KisanVaani Frontend UI', () => {
     });
   });
 
+  it('retries failed question without duplicating it in conversation history', async () => {
+    let chatCalls = 0;
+    const baseFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url, opts) => {
+      if (String(url).includes('/api/chat') && !String(url).includes('/history')) {
+        chatCalls += 1;
+        const body = JSON.parse(opts.body);
+        if (chatCalls === 1) {
+          return {
+            ok: false,
+            status: 503,
+            headers: new Headers(),
+            json: async () => ({ success: false, error: { code: 'AI_HIGH_DEMAND', message: 'Temporary high demand' } }),
+          };
+        }
+        expect(body.history).toEqual([]);
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({
+            success: true,
+            data: { answer: 'सफल उत्तर', language: 'hi', conversationId: 's1', persisted: false },
+          }),
+        };
+      }
+      return baseFetch(url, opts);
+    });
+
+    render(<App />);
+    await screen.findByText('AI Ready');
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'धान कब बोएं?' } });
+    fireEvent.click(screen.getByRole('button', { name: /पूछें/i }));
+
+    await screen.findByText(/Temporary high demand/i);
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+
+    await screen.findByText('सफल उत्तर');
+    expect(screen.getAllByText('धान कब बोएं?')).toHaveLength(1);
+  });
+
   it('switches to Bhojpuri UI and navigates to Schemes tab', async () => {
     render(<App />);
 
@@ -115,5 +158,59 @@ describe('KisanVaani Frontend UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /फसल जांच/i }));
     expect(screen.getByText(/फसल लक्षण जांच/i)).toBeInTheDocument();
+  });
+
+  it('WeatherCard hides stale weather data when a new search fails', async () => {
+    const sampleWeather = {
+      provider: 'Open-Meteo',
+      locationName: 'Varanasi, Uttar Pradesh, India',
+      timezone: 'Asia/Kolkata',
+      current: {
+        temperatureC: 26,
+        apparentTemperatureC: 25,
+        humidity: 50,
+        windSpeedKmh: 6,
+        precipitationMm: 0,
+        observedAt: '2026-11-30T10:00',
+        condition: { hi: 'साफ आसमान', bho: 'साफ आसमान', en: 'Clear sky' },
+      },
+      daily: [],
+      advisories: [],
+    };
+
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      headers: new Headers(),
+      json: async () => ({ success: false, error: { code: 'LOCATION_NOT_FOUND', message: 'Location not found' } }),
+    }));
+
+    render(<WeatherCard language="hi" weatherData={sampleWeather} onWeatherLoaded={vi.fn()} />);
+    expect(screen.getByText(/Varanasi, Uttar Pradesh/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/जिला या शहर/i), { target: { value: 'UnknownCity' } });
+    fireEvent.click(screen.getByRole('button', { name: /देखें/i }));
+
+    await screen.findByText('Location not found');
+    expect(screen.queryByText(/Varanasi, Uttar Pradesh/i)).not.toBeInTheDocument();
+  });
+
+  it('ImageUpload rejects invalid file types cleanly', () => {
+    render(
+      <ImageUpload
+        language="hi"
+        speechSynthesisState={{ available: false }}
+        activeSpeakingId={null}
+        spokenIds={new Set()}
+        onPlayText={vi.fn()}
+        onStopSpeaking={vi.fn()}
+      />
+    );
+
+    const fileInput = document.getElementById('crop-image-input');
+    const badFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    fireEvent.change(fileInput, { target: { files: [badFile] } });
+
+    expect(screen.getByText(/केवल JPG, PNG या WebP/i)).toBeInTheDocument();
   });
 });

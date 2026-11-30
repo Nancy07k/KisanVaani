@@ -110,6 +110,32 @@ describe('KisanVaani Backend API', () => {
     expect(generateContentMock).toHaveBeenCalledTimes(1);
   });
 
+  it('POST /api/chat falls back to next model on 503 and sanitizes non-alternating history', async () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    generateContentMock
+      .mockRejectedValueOnce({ status: 503, message: 'high demand' })
+      .mockResolvedValueOnce({ text: 'धान में यूरिया संतुलित मात्रा में दें।' });
+
+    const res = await request(app)
+      .post('/api/chat')
+      .send({
+        message: 'यूरिया कितना डालें?',
+        language: 'hi',
+        history: [
+          { role: 'assistant', content: 'leading model should be dropped' },
+          { role: 'user', content: 'धान की फसल है' },
+          { role: 'user', content: '25 दिन की है' },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.model).toBe('gemini-3.5-flash-lite');
+    expect(generateContentMock).toHaveBeenCalledTimes(2);
+    const sentContents = generateContentMock.mock.calls[1][0].contents;
+    expect(sentContents).toHaveLength(1);
+    expect(sentContents[0].role).toBe('user');
+  });
+
   it('GET /api/chat/history returns graceful stateless mode when DB is not connected', async () => {
     const res = await request(app).get('/api/chat/history');
     expect(res.status).toBe(200);
@@ -189,6 +215,26 @@ describe('KisanVaani Backend API', () => {
     expect(res.body.data.provider).toBe('Open-Meteo');
     expect(res.body.data.locationName).toContain('Varanasi');
     expect(res.body.data.current.temperatureC).toBe(24.5);
+  });
+
+  it('POST /api/weather returns 404 for unknown location and 504 on timeout', async () => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+    fetchSpy.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ results: [] }),
+    });
+
+    const notFoundRes = await request(app).post('/api/weather').send({ location: 'NoSuchVillageXYZ' });
+    expect(notFoundRes.status).toBe(404);
+    expect(notFoundRes.body.error.code).toBe('LOCATION_NOT_FOUND');
+
+    const timeoutErr = new Error('timed out');
+    timeoutErr.name = 'TimeoutError';
+    fetchSpy.mockRejectedValueOnce(timeoutErr);
+
+    const timeoutRes = await request(app).post('/api/weather').send({ latitude: 25.3, longitude: 82.9 });
+    expect(timeoutRes.status).toBe(504);
+    expect(timeoutRes.body.error.code).toBe('WEATHER_TIMEOUT');
   });
 
   it('POST /api/crop/analyze rejects missing file, unsupported MIME, and spoofed/corrupt image content', async () => {
