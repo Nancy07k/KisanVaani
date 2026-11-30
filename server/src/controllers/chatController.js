@@ -46,6 +46,12 @@ function validateWeatherContext(weatherContext) {
   };
 }
 
+function extractSessionId(req) {
+  const raw = req.body?.sessionId ?? req.query?.sessionId ?? req.headers['x-session-id'];
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, 100);
+}
+
 export async function handleChat(req, res, next) {
   try {
     const { message, language: rawLanguage, conversationId, sessionId, history, weatherContext } = req.body || {};
@@ -78,12 +84,13 @@ export async function handleChat(req, res, next) {
     }
 
     const sanitizedWeather = validateWeatherContext(weatherContext);
+    const safeSessionId = extractSessionId(req) || 'default-session';
 
     let effectiveHistory = Array.isArray(history) ? history : [];
     let existingDoc = null;
 
     if (isDBConnected() && typeof conversationId === 'string' && mongoose.Types.ObjectId.isValid(conversationId)) {
-      existingDoc = await Conversation.findById(conversationId);
+      existingDoc = await Conversation.findOne({ _id: conversationId, sessionId: safeSessionId });
       if (existingDoc && effectiveHistory.length === 0) {
         effectiveHistory = existingDoc.messages.slice(-8).map((m) => ({
           role: m.role,
@@ -106,9 +113,6 @@ export async function handleChat(req, res, next) {
     let persisted = false;
 
     if (isDBConnected()) {
-      const safeSessionId =
-        typeof sessionId === 'string' && sessionId.trim() ? sessionId.trim().slice(0, 100) : 'default-session';
-
       if (existingDoc) {
         existingDoc.language = language;
         existingDoc.messages.push(
@@ -161,12 +165,18 @@ export async function getChatHistory(req, res, next) {
       });
     }
 
-    const filter = {};
-    if (typeof req.query.sessionId === 'string' && req.query.sessionId.trim()) {
-      filter.sessionId = req.query.sessionId.trim().slice(0, 100);
+    const sessionId = extractSessionId(req);
+    if (!sessionId) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          persistenceAvailable: true,
+          conversations: [],
+        },
+      });
     }
 
-    const conversations = await Conversation.find(filter)
+    const conversations = await Conversation.find({ sessionId })
       .sort({ updatedAt: -1 })
       .limit(25)
       .lean();
@@ -202,7 +212,12 @@ export async function getConversationById(req, res, next) {
       throw new AppError(503, 'DB_UNAVAILABLE', 'Conversation history persistence is not connected.');
     }
 
-    const conversation = await Conversation.findById(id).lean();
+    const sessionId = extractSessionId(req);
+    if (!sessionId) {
+      throw new AppError(400, 'SESSION_ID_REQUIRED', 'Session ID is required to access a conversation.');
+    }
+
+    const conversation = await Conversation.findOne({ _id: id, sessionId }).lean();
     if (!conversation) {
       throw new AppError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.');
     }
@@ -235,7 +250,12 @@ export async function deleteConversation(req, res, next) {
       throw new AppError(503, 'DB_UNAVAILABLE', 'Conversation history persistence is not connected.');
     }
 
-    const deleted = await Conversation.findByIdAndDelete(id);
+    const sessionId = extractSessionId(req);
+    if (!sessionId) {
+      throw new AppError(400, 'SESSION_ID_REQUIRED', 'Session ID is required to delete a conversation.');
+    }
+
+    const deleted = await Conversation.findOneAndDelete({ _id: id, sessionId });
     if (!deleted) {
       throw new AppError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.');
     }

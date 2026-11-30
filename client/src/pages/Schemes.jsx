@@ -57,7 +57,7 @@ export default function Schemes({ language = 'hi' }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-emerald-950">
-              {isBho ? 'प्रमुख सरकारी कृषि योजनाएं' : 'प्रमुख सरकारी कृषि योजनाएं'}
+              {isBho ? 'प्रमुख सरकारी खेती योजना' : 'प्रमुख सरकारी कृषि योजनाएं'}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
               {isBho
@@ -111,7 +111,7 @@ export default function Schemes({ language = 'hi' }) {
       {loading && (
         <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-white py-10 text-sm font-medium text-emerald-900">
           <Loader2 className="h-5 w-5 animate-spin text-emerald-700" aria-hidden="true" />
-          <span>योजनाएं लोड हो रही हैं...</span>
+          <span>{isBho ? 'योजना लोड हो रहल बा...' : 'योजनाएं लोड हो रही हैं...'}</span>
         </div>
       )}
 
@@ -124,7 +124,9 @@ export default function Schemes({ language = 'hi' }) {
 
       {!loading && !errorMsg && data?.schemes?.length === 0 && (
         <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center text-sm text-slate-600">
-          खोज से मेल खाने वाली कोई योजना नहीं मिली। कृपया दूसरा शब्द आज़माएं।
+          {isBho
+            ? 'खोज से मेल खाए वाला कवनो योजना ना मिलल। कृपया दोसर शब्द आज़माईं।'
+            : 'खोज से मेल खाने वाली कोई योजना नहीं मिली। कृपया दूसरा शब्द आज़माएं।'}
         </div>
       )}
 
@@ -160,7 +162,7 @@ export default function Schemes({ language = 'hi' }) {
                 <div className="rounded-xl bg-emerald-50/60 p-3 text-xs text-slate-700 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-semibold text-emerald-950">
                     <FileText className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                    <span>आवश्यक दस्तावेज़:</span>
+                    <span>{isBho ? 'जरूरी कागजात:' : 'आवश्यक दस्तावेज़:'}</span>
                   </div>
                   <ul className="list-disc pl-5 space-y-0.5">
                     {scheme.requiredDocuments.map((doc) => (
@@ -188,7 +190,7 @@ export default function Schemes({ language = 'hi' }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                 >
-                  <span>आधिकारिक पोर्टल देखें</span>
+                  <span>{isBho ? 'सरकारी वेबसाइट देखीं' : 'आधिकारिक पोर्टल देखें'}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>

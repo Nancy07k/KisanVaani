@@ -79,7 +79,9 @@ export default function VoiceAssistant({
                 ? copy.micProcessing
                 : isSupported
                   ? copy.micStart
-                  : copy.inputPlaceholder}
+                  : language === 'bho'
+                    ? 'वॉइस इनपुट उपलब्ध नइखे — नीचे टाइप करीं'
+                    : 'वॉइस इनपुट उपलब्ध नहीं — नीचे टाइप करें'}
         </p>
 
         {interimTranscript && (

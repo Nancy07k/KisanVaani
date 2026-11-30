@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AlertCircle, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { UI_COPY } from '../utils/translations';
 import ChatMessage from './ChatMessage';
@@ -16,6 +17,13 @@ export default function ChatWindow({
   onStopSpeaking,
 }) {
   const copy = UI_COPY[language] || UI_COPY.hi;
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof bottomRef.current?.scrollIntoView === 'function') {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [messages.length, isWaiting, error]);
 
   return (
     <section
@@ -86,6 +94,7 @@ export default function ChatWindow({
           )}
         </div>
       )}
+      <div ref={bottomRef} />
     </section>
   );
 }

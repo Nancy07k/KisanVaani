@@ -25,5 +25,6 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     restart: unless-stopped

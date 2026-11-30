@@ -51,6 +51,8 @@ export default function App() {
   const [spokenIds, setSpokenIds] = useState(() => new Set());
   const draftRef = useRef(draftText);
   draftRef.current = draftText;
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   // Check backend health & history on mount
   const loadHealthAndHistory = useCallback(async () => {
@@ -150,7 +152,7 @@ export default function App() {
   };
 
   const handleSendMessage = useCallback(
-    async (rawText) => {
+    async (rawText, { removeLastFailed = false } = {}) => {
       const text = rawText.trim();
       if (!text || isSending) return;
 
@@ -159,19 +161,27 @@ export default function App() {
       setChatError('');
       setLastFailedQuestion('');
 
+      const baseMessages = removeLastFailed
+        ? messagesRef.current.slice(0, -1)
+        : messagesRef.current;
+
       const userMsg = {
         id: makeId('user'),
         role: 'user',
         content: text,
         timestamp: new Date().toISOString(),
+        failed: false,
       };
 
-      const boundedHistory = messages.slice(-8).map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
+      const boundedHistory = baseMessages
+        .filter((m) => !m.failed)
+        .slice(-8)
+        .map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
 
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages([...baseMessages, userMsg]);
       setDraftText('');
       setIsSending(true);
 
@@ -206,20 +216,21 @@ export default function App() {
         if (err?.code === 'BACKEND_OFFLINE' || err?.code === 'NETWORK_ERROR') {
           setHealthStatus({ status: 'offline', aiConfigured: false });
         }
+        setMessages((prev) =>
+          prev.map((m) => (m.id === userMsg.id ? { ...m, failed: true } : m))
+        );
         setChatError(err.message || 'उत्तर प्राप्त नहीं हो सका। कृपया पुनः प्रयास करें।');
         setLastFailedQuestion(text);
       } finally {
         setIsSending(false);
       }
     },
-    [conversationId, includeWeatherContext, isSending, language, messages, weatherData]
+    [conversationId, includeWeatherContext, isSending, language, weatherData]
   );
 
   const handleRetryLast = useCallback(() => {
     if (!lastFailedQuestion) return;
-    const retryText = lastFailedQuestion;
-    setMessages((prev) => prev.slice(0, -1));
-    handleSendMessage(retryText);
+    handleSendMessage(lastFailedQuestion, { removeLastFailed: true });
   }, [handleSendMessage, lastFailedQuestion]);
 
   const handleNewChat = useCallback(() => {

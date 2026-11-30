@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createSpeechRecognitionSession,
   getSpeechRecognitionSupport,
@@ -11,7 +11,20 @@ export function useSpeechRecognition({ language = 'hi', onFinalTranscript }) {
 
   const sessionRef = useRef(null);
   const hasErrorRef = useRef(false);
-  const support = getSpeechRecognitionSupport(language);
+  const support = useMemo(() => getSpeechRecognitionSupport(language), [language]);
+
+  useEffect(() => {
+    if (sessionRef.current) {
+      try {
+        sessionRef.current.abort();
+      } catch {
+        // ignore abort errors on language change
+      }
+      sessionRef.current = null;
+      setInterimTranscript('');
+      setStatus('idle');
+    }
+  }, [language]);
 
   useEffect(() => {
     return () => {
