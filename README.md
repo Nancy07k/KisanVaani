@@ -89,7 +89,17 @@ Copy `client/.env.example` to `client/.env` when deploying against a remote back
 
 ## Exact Commands to Run
 
-### 1. Install Dependencies
+### Option 1 — Run with Docker (One Command, No `.env` Required)
+```bash
+docker compose up --build
+```
+Open **`http://localhost:3000`** in Chrome or Edge.
+- Works out of the box without any `.env` file or secret keys (UI loads, `/api/schemes` and `/api/weather` work, and AI chat/crop check display a configuration notice until `GEMINI_API_KEY` is provided).
+- To enable live AI responses in Docker, pass `GEMINI_API_KEY` in a root `.env` file (see `.env.example`) or export it in your shell before running `docker compose up --build`.
+
+### Option 2 — Run Locally with Node.js
+
+#### 1. Install Dependencies
 ```bash
 cd server && npm install
 cd ../client && npm install
